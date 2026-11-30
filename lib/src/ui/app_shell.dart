@@ -1,0 +1,277 @@
+/// Top-level application widget and responsive navigation shell for
+/// History Job Explorer.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../state/app_controller.dart';
+import '../storage/browser_actions.dart';
+import 'profile_tab.dart';
+import 'search_tab.dart';
+import 'share_sheets.dart';
+import 'taste_tab.dart';
+import 'theme.dart';
+
+/// Root Material 3 application configured via explicit dependency injection.
+class HistoryJobFinderApp extends StatelessWidget {
+  const HistoryJobFinderApp({
+    super.key,
+    required this.controller,
+    required this.browserActions,
+    this.themeMode = ThemeMode.system,
+    this.copyToClipboard,
+  });
+
+  final AppController controller;
+  final BrowserActions browserActions;
+  final ThemeMode themeMode;
+  final ClipboardWriter? copyToClipboard;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'History Job Explorer',
+      debugShowCheckedModeBanner: false,
+      theme: buildHistoryJobFinderTheme(Brightness.light),
+      darkTheme: buildHistoryJobFinderTheme(Brightness.dark),
+      themeMode: themeMode,
+      home: AppShell(
+        controller: controller,
+        browserActions: browserActions,
+        copyToClipboard: copyToClipboard,
+      ),
+    );
+  }
+}
+
+/// Responsive shell hosting [TasteTab], [ProfileTab], [SearchTab],
+/// [StorageHealthBanner], [SnapshotViewerBanner], and share/import actions.
+class AppShell extends StatefulWidget {
+  const AppShell({
+    super.key,
+    required this.controller,
+    required this.browserActions,
+    this.copyToClipboard,
+  });
+
+  final AppController controller;
+  final BrowserActions browserActions;
+  final ClipboardWriter? copyToClipboard;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  static const double _wideBreakpoint = 720;
+
+  int _selectedIndex = 0;
+  bool _bundleDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onControllerChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onControllerChanged());
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _maybeShowStatusNotice();
+      _maybeOpenBundlePrompt();
+    });
+  }
+
+  void _maybeShowStatusNotice() {
+    final notice = widget.controller.statusNotice;
+    if (notice == null) return;
+    widget.controller.clearStatusNotice();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(notice)));
+  }
+
+  void _maybeOpenBundlePrompt() {
+    if (_bundleDialogOpen) return;
+    if (widget.controller.viewMode != AppViewMode.bundleImportPrompt) return;
+    if (widget.controller.pendingBundle == null) return;
+    _bundleDialogOpen = true;
+    showBundleImportDialog(context, controller: widget.controller).whenComplete(
+      () {
+        _bundleDialogOpen = false;
+      },
+    );
+  }
+
+  void _openShareSheet() {
+    showShareSheet(
+      context,
+      controller: widget.controller,
+      browserActions: widget.browserActions,
+      copyToClipboard: widget.copyToClipboard,
+    );
+  }
+
+  void _openPasteDialog() {
+    showPasteJsonDialog(context, controller: widget.controller);
+  }
+
+  void _openRoleInTasteTab(String roleId) {
+    widget.controller.openRoleInDeck(roleId);
+    setState(() => _selectedIndex = 0);
+  }
+
+  Widget _buildActiveTab() {
+    return switch (_selectedIndex) {
+      0 => TasteTab(controller: widget.controller),
+      1 => ProfileTab(
+        controller: widget.controller,
+        onOpenShare: _openShareSheet,
+        onOpenPasteJson: _openPasteDialog,
+      ),
+      _ => SearchTab(
+        controller: widget.controller,
+        onOpenRole: _openRoleInTasteTab,
+        browserActions: widget.browserActions,
+        copyToClipboard: widget.copyToClipboard,
+      ),
+    };
+  }
+
+  Widget _buildBody(bool isWide, double availableHeight) {
+    if (!widget.controller.isInitialized) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final bannerMaxHeight = (availableHeight * 0.55).clamp(140.0, 360.0);
+    final content = Column(
+      children: <Widget>[
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: bannerMaxHeight),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                StorageHealthBanner(
+                  controller: widget.controller,
+                  browserActions: widget.browserActions,
+                ),
+                SnapshotViewerBanner(
+                  controller: widget.controller,
+                  copyToClipboard: widget.copyToClipboard,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(child: _buildActiveTab()),
+      ],
+    );
+    if (!isWide) return content;
+    return Row(
+      children: <Widget>[
+        NavigationRail(
+          selectedIndex: _selectedIndex,
+          labelType: NavigationRailLabelType.all,
+          onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+          destinations: const <NavigationRailDestination>[
+            NavigationRailDestination(
+              icon: Icon(Icons.style_outlined),
+              selectedIcon: Icon(Icons.style),
+              label: Text('Taste'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights),
+              label: Text('Profile'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.travel_explore_outlined),
+              selectedIcon: Icon(Icons.travel_explore),
+              label: Text('Search'),
+            ),
+          ],
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(child: content),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= _wideBreakpoint;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('History Job Explorer'),
+            actions: <Widget>[
+              IconButton(
+                tooltip: 'Paste JSON',
+                icon: const Icon(Icons.content_paste_go_outlined),
+                onPressed: _openPasteDialog,
+              ),
+              IconButton(
+                tooltip: 'Share / Export',
+                icon: const Icon(Icons.ios_share_outlined),
+                onPressed: _openShareSheet,
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, bodyConstraints) {
+                return ListenableBuilder(
+                  listenable: widget.controller,
+                  builder: (context, _) =>
+                      _buildBody(isWide, bodyConstraints.maxHeight),
+                );
+              },
+            ),
+          ),
+          bottomNavigationBar: isWide
+              ? null
+              : NavigationBar(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: (idx) {
+                    setState(() => _selectedIndex = idx);
+                  },
+                  destinations: const <NavigationDestination>[
+                    NavigationDestination(
+                      icon: Icon(Icons.style_outlined),
+                      selectedIcon: Icon(Icons.style),
+                      label: 'Taste',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.insights_outlined),
+                      selectedIcon: Icon(Icons.insights),
+                      label: 'Profile',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.travel_explore_outlined),
+                      selectedIcon: Icon(Icons.travel_explore),
+                      label: 'Search',
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}
