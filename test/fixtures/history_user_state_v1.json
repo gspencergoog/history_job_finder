@@ -1,0 +1,66 @@
+{
+  "sv": 1,
+  "dm": "history",
+  "rx": {
+    "mystic-seaport-interpreter": {
+      "v": "wouldTry",
+      "ch": {
+        "t1-r1-s1": "liked",
+        "t1-r1-s2": "liked",
+        "t1-r1-s8": "disliked"
+      },
+      "no": "Strong maritime vessel interpretation match"
+    },
+    "mutter-museum-educator": {
+      "v": "hardNo",
+      "re": ["gradSchoolGate", "weekendOrTravel"],
+      "no": "Great medical history focus, worried about MLIS gate"
+    },
+    "kff-health-policy-ra": {
+      "v": "maybe",
+      "ch": {
+        "t7-r13-s4": "liked"
+      }
+    }
+  },
+  "cr": [
+    {
+      "id": "custom-uss-constitution-educator",
+      "tr": "maritimeHeritage",
+      "ti": "Public Programs Educator",
+      "co": "USS Constitution Museum",
+      "lo": "Boston, MA",
+      "ds": true,
+      "pf": true,
+      "bg": true,
+      "po": [
+        {
+          "l": "Museum Careers",
+          "u": "https://ussconstitutionmuseum.org/about-us/careers/"
+        }
+      ],
+      "ax": {
+        "dailyMedium": 0.2,
+        "publicIntensity": 0.85,
+        "workSetting": 0.15,
+        "careerHorizon": 0.25,
+        "subjectVsPay": 0.15
+      },
+      "st": [
+        {
+          "id": "custom-uss-d1",
+          "c": "typicalTuesday",
+          "t": "Lead waterfront family workshops on early American naval medicine and shipboard life.",
+          "a": ["dailyMedium", "workSetting"]
+        }
+      ],
+      "sr": "$44k-$50k/yr",
+      "cu": true
+    }
+  ],
+  "rm": {
+    "archival-research": "Cataloged 45 primary sources across federal records and digitized medical archives for a wartime field medicine capstone."
+  },
+  "wn": "Select pages 8 to 12 of the wartime field medicine capstone focusing on field triage logistics and add a 3-sentence context header.",
+  "ts": "2026-11-29T18:00:00.000Z"
+}
