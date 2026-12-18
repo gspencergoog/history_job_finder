@@ -107,6 +107,9 @@ class HistorySeedCatalog {
 
   /// Six monthly milestones spanning December 2026 through June 2027.
   List<HiringWaveMilestone> get hiringMilestones => _hiringMilestones;
+
+  /// Fourteen interactive Winter Break and Spring 2027 Action Plan items.
+  List<ActionPlanItem> get actionPlanItems => _actionPlanItems;
 }
 
 const List<RoleEntry> _seededRoles = <RoleEntry>[
@@ -2728,5 +2731,456 @@ const List<HiringWaveMilestone> _hiringMilestones = <HiringWaveMilestone>[
     timeframe: 'June 2027',
     goal: 'Graduate and close or bridge',
     actions: 'Finalize offers. If permanent interviews are still moving, take a paid summer museum fellowship, ACE/SCA heritage term, or short-term digitization contract.',
+  ),
+];
+
+const List<ActionPlanItem> _actionPlanItems = <ActionPlanItem>[
+  // Sprint 1: Federal and Fellowship Setup (Dec 18 to Jan 2)
+  ActionPlanItem(
+    id: 'w1-usajobs',
+    phase: ActionPhase.sprint1Setup,
+    title: 'Set 4 daily USAJOBS saved-search alerts',
+    timeframe: 'Dec 18 to Jan 2',
+    summary: 'Create your USAJOBS account and configure daily email alerts for key GS-5/7 series before winter applicant caps close.',
+    details: <String>[
+      'Popular NPS and NARA postings frequently cap applicants and can close within 24 to 48 hours of opening.',
+      'Filter locations to progressive coastal, Mid-Atlantic, and Midwest hubs (MD, DC, PA, MA, CA, WA, OR, IL, MN).',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w1-usajobs-1',
+        label: 'GS-1421 (Archives Technician) filtered to NARA and civilian agencies',
+      ),
+      ActionSubStep(
+        id: 'w1-usajobs-2',
+        label: 'GS-0025 (Park Ranger) and GS-0090 (Park Guide) filtered to National Park Service',
+      ),
+      ActionSubStep(
+        id: 'w1-usajobs-3',
+        label: 'GS-1016 (Museum Specialist & Technician) filtered to NPS, Smithsonian, and civilian agencies',
+      ),
+      ActionSubStep(
+        id: 'w1-usajobs-4',
+        label: 'GS-1411 (Library Technician) filtered to NIH and National Library of Medicine',
+      ),
+    ],
+    links: <RolePortal>[
+      RolePortal(label: 'USAJOBS', url: 'https://www.usajobs.gov/'),
+      RolePortal(
+        label: 'NIH Open Positions',
+        url: 'https://hr.nih.gov/careers/open-positions',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w1-fed-resume',
+    phase: ActionPhase.sprint1Setup,
+    title: 'Draft a strict 2-page federal resume',
+    timeframe: 'Dec 18 to Jan 2',
+    summary: 'Build a USAJOBS-compliant two-page resume containing all required federal fields and series qualification keywords.',
+    details: <String>[
+      'Under current OPM Merit Hiring Plan rules, USAJOBS enforces a strict two-page limit and rejects longer uploads.',
+      '24+ History semester hours qualifies for GS-5; a 3.0+ cumulative or 3.5+ major GPA can qualify for Superior Academic Achievement GS-7 ladders.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w1-fed-resume-1',
+        label: 'Include job titles, employers, month/year dates, and hours worked per week for every role',
+      ),
+      ActionSubStep(
+        id: 'w1-fed-resume-2',
+        label: 'Add education, cumulative/major GPA, and total History semester hours for GS-5/GS-7 eligibility',
+      ),
+      ActionSubStep(
+        id: 'w1-fed-resume-3',
+        label: 'Mirror federal keywords (archival rehousing, primary-source reference, interpretive talks, visitor services) within 2 pages',
+      ),
+    ],
+    links: <RolePortal>[
+      RolePortal(
+        label: 'USAJOBS Resume Guidance',
+        url: 'https://www.usajobs.gov/help/faq/application/documents/resume/what-to-include/',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w1-solaa',
+    phase: ActionPhase.sprint1Setup,
+    title: 'Create Smithsonian SOLAA profile & bookmark units',
+    timeframe: 'Dec 18 to Jan 2',
+    summary: 'Set up your SOLAA portal account and track exact unit deadlines ahead of the March 1, 2027 Summer cohort cutoff.',
+    details: <String>[
+      'Primary Summer 2027 Smithsonian deadline is March 1, 2027, though individual divisions occasionally close in mid-February.',
+      'Check stipended opportunities in NMAH Division of Medicine & Science, Division of Political & Military History, and Smithsonian Institution Archives.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w1-solaa-1',
+        label: 'Register your account and profile on solaa.si.edu',
+      ),
+      ActionSubStep(
+        id: 'w1-solaa-2',
+        label: 'Bookmark NMAH (Medicine & Science; Political & Military History) and Smithsonian Institution Archives',
+      ),
+      ActionSubStep(
+        id: 'w1-solaa-3',
+        label: 'Record exact essay prompts, reference count, and submission deadline for each target unit',
+      ),
+    ],
+    links: <RolePortal>[
+      RolePortal(label: 'Smithsonian SOLAA', url: 'https://solaa.si.edu/'),
+      RolePortal(
+        label: 'SI Internships Portal',
+        url: 'https://internships.si.edu/',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w1-corps',
+    phase: ActionPhase.sprint1Setup,
+    title: 'Set ACE EPIC & SCA heritage corps alerts',
+    timeframe: 'Dec 18 to Jan 2',
+    summary: 'Track paid 6-to-12-month NPS archival, museum cataloging, and interpretation placements with Public Land Corps hiring authority.',
+    details: <String>[
+      'Qualifying 640-hour terms inside National Park Service units earn Public Land Corps non-competitive federal hiring authority.',
+      'Filter open listings for Archives, Museum, Cultural Resources, and Interpretation in progressive target states.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w1-corps-1',
+        label: 'Check ACE EPIC cultural resources and museum postings and enable alerts',
+      ),
+      ActionSubStep(
+        id: 'w1-corps-2',
+        label: 'Create an SCA profile and filter for Archives, Museum, and Interpretation terms',
+      ),
+    ],
+    links: <RolePortal>[
+      RolePortal(label: 'ACE EPIC', url: 'https://www.usaconservation.org/'),
+      RolePortal(label: 'SCA', url: 'https://www.thesca.org/'),
+    ],
+  ),
+
+  // Sprint 2: Three Tailored One-Page Resumes (Jan 3 to Jan 18)
+  ActionPlanItem(
+    id: 'w2-res-archives',
+    phase: ActionPhase.sprint2Resumes,
+    title: 'Build Resume A: Archives & Special Collections',
+    timeframe: 'Jan 3 to Jan 18',
+    summary: 'Tailor a one-page archival resume for NARA, NLM, Internet Archive, APS, and university special collections.',
+    details: <String>[
+      'Lead with primary-source research, cataloging/indexing, Chicago/Turabian citations, and metadata hygiene.',
+      'Frame historic-house tour guiding around collections stewardship, visitor-flow protection, and factual historical inquiry.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w2-res-archives-1',
+        label: 'Add archival skills line (primary-source research, cataloging, Chicago/Turabian, Zotero/Airtable)',
+      ),
+      ActionSubStep(
+        id: 'w2-res-archives-2',
+        label: 'Lead experience section with wartime field medicine thesis archival research bullet',
+      ),
+      ActionSubStep(
+        id: 'w2-res-archives-3',
+        label: 'Export clean one-page PDF tailored for archives and special collections',
+      ),
+    ],
+    templates: <ActionCopyTemplate>[
+      ActionCopyTemplate(
+        title: 'Resume A Bullet Outline (Archives)',
+        body:
+            'SKILLS: Primary-Source Archival Research, Document Cataloging & Indexing, Chicago/Turabian Citations, Metadata Organization (Zotero, Airtable/Excel), Sensitive Historical Records Handling\n\n'
+            '- Conducted independent primary-source research for a senior history thesis on World War II battlefield medicine, locating, indexing, and cross-checking military medical records and clinical accounts under strict citation standards.\n'
+            '- Managed scheduled historic-house visitor flow and protected historic interior spaces as a historical tour guide, upholding site preservation rules and answering factual historical inquiries.',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w2-res-museum',
+    phase: ActionPhase.sprint2Resumes,
+    title: 'Build Resume B: Medical & Maritime Museum Educator',
+    timeframe: 'Jan 3 to Jan 18',
+    summary: 'Tailor a one-page public-interpretation resume for medical and maritime museums.',
+    details: <String>[
+      'Put live tour-guiding experience at the top of the page, highlighting pacing, group engagement, and unscripted Q&A.',
+      'Pair it with your ability to translate wartime surgical and maritime primary sources into clear stories for general audiences.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w2-res-museum-1',
+        label: 'Lead with historic-house tour-guide bullet emphasizing pacing, public speaking, and live Q&A',
+      ),
+      ActionSubStep(
+        id: 'w2-res-museum-2',
+        label: 'Add medical and maritime research synthesis bullet for exhibit and public audiences',
+      ),
+      ActionSubStep(
+        id: 'w2-res-museum-3',
+        label: 'Export clean one-page PDF tailored for museum education and collections roles',
+      ),
+    ],
+    templates: <ActionCopyTemplate>[
+      ActionCopyTemplate(
+        title: 'Resume B Bullet Outline (Museum Educator)',
+        body:
+            'SKILLS: Live Historical Interpretation, Guided Group Tours & Q&A, Medical & Maritime History Research, Artifact & Exhibit Context, Visitor Experience\n\n'
+            '- Delivered accurate, engaging historical tours for diverse public groups as a historical tour guide, managing pacing, audience engagement, and live Q&A across high-volume shifts.\n'
+            '- Researched and synthesized primary historical sources on World War II battlefield medicine for a senior thesis, translating complex wartime surgical and triage history into clear narratives for general readers.',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w2-res-research',
+    phase: ActionPhase.sprint2Resumes,
+    title: 'Build Resume C: Archival Researcher & Public History',
+    timeframe: 'Jan 3 to Jan 18',
+    summary: 'Tailor a one-page narrative-research resume for NPS interpretation, documentary media, and public-history teams.',
+    details: <String>[
+      'Emphasize source verification across conflicting primary accounts, provenance tracking, and research briefing memos.',
+      'Highlight translating architectural and social history into spoken scripts and public interpretation.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w2-res-research-1',
+        label: 'Highlight archival fact-checking, provenance notes, and citation packets from your thesis',
+      ),
+      ActionSubStep(
+        id: 'w2-res-research-2',
+        label: 'Frame tour guiding as narrative scripting and unscripted public historical Q&A',
+      ),
+      ActionSubStep(
+        id: 'w2-res-research-3',
+        label: 'Export clean one-page PDF tailored for archival research and documentary roles',
+      ),
+    ],
+    templates: <ActionCopyTemplate>[
+      ActionCopyTemplate(
+        title: 'Resume C Bullet Outline (Research & Public History)',
+        body:
+            'SKILLS: Archival Fact-Checking, Historical Narrative Synthesis, Oral History & Primary-Source Verification, Public Interpretation, Research Briefing Memos\n\n'
+            '- Built a source-verified historical narrative on World War II battlefield medicine from conflicting primary accounts, organizing timelines, provenance notes, and citation packets ready for documentary or exhibition review.\n'
+            '- Translated architectural and social history into structured spoken scripts and unscripted visitor Q&A as a historical tour guide.',
+      ),
+    ],
+  ),
+
+  // Sprint 3: Writing Sample, References, and Alumni Chats (Jan 19 to Jan 31)
+  ActionPlanItem(
+    id: 'w3-writing-sample',
+    phase: ActionPhase.sprint3Outreach,
+    title: 'Prepare standalone 3-to-5-page writing sample PDF',
+    timeframe: 'Jan 19 to Jan 31',
+    summary: 'Select and polish a self-contained excerpt from your wartime field medicine senior thesis with a brief context note.',
+    details: <String>[
+      'Choose a focused section (such as field triage, evacuation logistics, or front-line surgical care) showcasing primary-source analysis.',
+      'Add a 3-sentence context box at the top of page 1 so a non-specialist hiring manager immediately understands the thesis argument.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w3-writing-sample-1',
+        label: 'Select a tight 3-to-5-page standalone excerpt showcasing primary-source analysis',
+      ),
+      ActionSubStep(
+        id: 'w3-writing-sample-2',
+        label: 'Add a 3-sentence context header on page 1 framing the thesis question',
+      ),
+      ActionSubStep(
+        id: 'w3-writing-sample-3',
+        label: 'Verify Chicago/Turabian footnotes, proofread aloud, and export a cleanly named PDF',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w3-references',
+    phase: ActionPhase.sprint3Outreach,
+    title: 'Request 2 professor references by Jan 20',
+    timeframe: 'Jan 19 to Jan 31',
+    summary: 'Ask two faculty members six weeks ahead of the March 1 SOLAA and fellowship deadlines.',
+    details: <String>[
+      'Include your current resume, thesis excerpt, and target deadline list once they confirm.',
+      'Prioritize your thesis advisor plus one professor who can speak directly to your primary-source research and writing.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w3-references-1',
+        label: 'Email Reference #1 (thesis advisor) and confirm willingness before Feb 1',
+      ),
+      ActionSubStep(
+        id: 'w3-references-2',
+        label: 'Email Reference #2 (second History faculty or supervisor) and confirm willingness',
+      ),
+      ActionSubStep(
+        id: 'w3-references-3',
+        label: 'Send confirmed references a single packet with resume, writing sample, and deadline list',
+      ),
+    ],
+    templates: <ActionCopyTemplate>[
+      ActionCopyTemplate(
+        title: 'Professor Reference Request Email',
+        body:
+            'Subject: Reference request for museum and archives applications (June 2027 grad)\n\n'
+            'Dear Professor [Name],\n\n'
+            'I am graduating this June and applying to several summer and post-grad museum fellowships (including Smithsonian SOLAA, due March 1) as well as entry-level archival and museum roles in medical and maritime history. Would you be willing to serve as a reference for my applications? I would be glad to share my current resume, my wartime field medicine thesis excerpt, and a short list of target deadlines.\n\n'
+            'Thank you for your time and mentorship,\n'
+            '[Your Name]',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w3-alumni',
+    phase: ActionPhase.sprint3Outreach,
+    title: 'Send 5 alumni informational-chat messages',
+    timeframe: 'Jan 19 to Jan 31',
+    summary: 'Reach out to five History alumni working in museums, archives, NPS, or documentary roles for 15-minute chats.',
+    details: <String>[
+      'Filter your university LinkedIn Alumni page by History, graduation years 2020 to 2026, and keywords Museum, Archive, Library, Park Ranger, or Documentary.',
+      'Ask what an ordinary Tuesday looks like, whether MA/MLIS gates apply, and which entry titles open doors with a BA.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w3-alumni-1',
+        label: 'Identify 5 History alumni (2020 to 2026) in target museum, archive, or public-history roles',
+      ),
+      ActionSubStep(
+        id: 'w3-alumni-2',
+        label:
+            'Send 5 short 15-minute chat requests using the outreach template',
+      ),
+      ActionSubStep(
+        id: 'w3-alumni-3',
+        label:
+            'Complete chats and log degree-gate, pay, and stepping-stone notes',
+      ),
+    ],
+    templates: <ActionCopyTemplate>[
+      ActionCopyTemplate(
+        title: 'LinkedIn Alumni Chat Request',
+        body: 'Hi [Name], I am a senior History major at [University] graduating in June 2027 (focusing on WWII medical history and maritime history, with prior historic-house tour guide experience). I saw your path from [University] to [Role] at [Organization]. Would you have 15 minutes in the next couple of weeks for a quick phone or Zoom chat about what day-to-day work is really like and any advice for breaking in with a BA? No rush at all, and thanks either way!',
+      ),
+      ActionCopyTemplate(
+        title: '4 Questions for 15-Minute Alumni Chats',
+        body:
+            '1. What does an ordinary, non-exciting Tuesday actually look like in your job?\n'
+            '2. Did you hit any degree gate (MA or MLIS) in your organization, or do BAs have room to advance?\n'
+            '3. Which research, writing, or organizational habits from your history classes show up most at work?\n'
+            '4. What starting job titles or stepping-stone programs should I search to land work similar to yours?',
+      ),
+    ],
+  ),
+
+  // Spring 2027 Milestones (Feb to Jun 2027)
+  ActionPlanItem(
+    id: 'w4-fellowships',
+    phase: ActionPhase.spring2027,
+    title: 'Submit March 1 SOLAA & museum fellowship applications',
+    timeframe: 'Feb to Mar 1, 2027',
+    summary: 'Submit Smithsonian SOLAA, paid summer museum fellowships, and spring heritage corps applications ahead of fixed deadlines.',
+    details: <String>[
+      'Confirm both references have uploaded their letters at least 48 hours before each portal cutoff.',
+      'Double-check Philadelphia, Maryland, Massachusetts, and Chicago medical and maritime fellowship pages for February deadlines.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w4-fellowships-1',
+        label:
+            'Submit Smithsonian SOLAA Summer 2027 applications before March 1',
+      ),
+      ActionSubStep(
+        id: 'w4-fellowships-2',
+        label: 'Submit regional museum, archive, and ACE EPIC / SCA summer applications',
+      ),
+      ActionSubStep(
+        id: 'w4-fellowships-3',
+        label: 'Confirm reference uploads and save confirmation receipts',
+      ),
+    ],
+    links: <RolePortal>[
+      RolePortal(label: 'Smithsonian SOLAA', url: 'https://solaa.si.edu/'),
+      RolePortal(
+        label: 'NLM History of Medicine',
+        url: 'https://www.nlm.nih.gov/hmd/getinvolved/index.html',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w4-weekly-boards',
+    phase: ActionPhase.spring2027,
+    title: 'Run weekly niche board scans (AAM, ArchivesGig, CAMM)',
+    timeframe: 'Jan to May 2027',
+    summary: 'Bookmark the three highest-signal niche boards and scan them once a week alongside daily USAJOBS emails.',
+    details: <String>[
+      'Consistent weekly scans catch small museum and archive postings that never appear on large aggregator sites.',
+      'Pair with target-employer career pages in Philadelphia, Maryland/DC, coastal Massachusetts, Chicago, and the Pacific Northwest.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w4-weekly-boards-1',
+        label:
+            'Bookmark AAM JobHQ, ArchivesGig, and CAMM in one browser folder',
+      ),
+      ActionSubStep(
+        id: 'w4-weekly-boards-2',
+        label: 'Set a recurring 30-minute weekly scan and save promising leads into SearchTab',
+      ),
+    ],
+    links: <RolePortal>[
+      RolePortal(label: 'AAM JobHQ', url: 'https://jobhq.aam-us.org/'),
+      RolePortal(label: 'ArchivesGig', url: 'https://archivesgig.com/'),
+      RolePortal(
+        label: 'CAMM Maritime Directory',
+        url: 'https://councilofamericanmaritimemuseums.org/',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w4-spring-push',
+    phase: ActionPhase.spring2027,
+    title: 'Execute March to April just-in-time application wave',
+    timeframe: 'Mar to Apr 2027',
+    summary: 'Send 5 to 10 tailored applications per week across museums, archives, libraries, and public-history openings.',
+    details: <String>[
+      'Nonprofit museums and libraries typically hire 4 to 8 weeks before start date, making March through May peak season for June grads.',
+      'Match Resume A, B, or C to each posting rather than sending a single generic document.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w4-spring-push-1',
+        label: 'Submit tailored applications to target medical, maritime, and archival employers',
+      ),
+      ActionSubStep(
+        id: 'w4-spring-push-2',
+        label: 'Customize cover letters around specific collections, exhibits, or archival holdings',
+      ),
+      ActionSubStep(
+        id: 'w4-spring-push-3',
+        label: 'Follow up with alumni contacts when openings appear at their organizations',
+      ),
+    ],
+  ),
+  ActionPlanItem(
+    id: 'w4-interviews',
+    phase: ActionPhase.spring2027,
+    title: 'Prepare interviews, compare offers, or lock summer bridge',
+    timeframe: 'May to Jun 2027',
+    summary: 'Rehearse archival and interpretation stories, evaluate total cost-of-living tradeoffs, and close an offer or paid bridge.',
+    details: <String>[
+      'Weigh modest museum or archive pay against local rent (affordable cities like Philadelphia, Frederick, New Bedford, or Chicago stretch further than NYC or SF).',
+      'If permanent interviews run into summer, accept a paid fellowship, ACE/SCA heritage term, or short-term digitization role to build archival credentials.',
+    ],
+    subSteps: <ActionSubStep>[
+      ActionSubStep(
+        id: 'w4-interviews-1',
+        label: 'Practice 3 stories covering primary-source verification, visitor Q&A, and collections care',
+      ),
+      ActionSubStep(
+        id: 'w4-interviews-2',
+        label: 'Compare offers across pay vs. local rent, permanent vs. term stability, and BA growth path',
+      ),
+      ActionSubStep(
+        id: 'w4-interviews-3',
+        label: 'Finalize start date or confirm paid summer fellowship / heritage corps bridge',
+      ),
+    ],
   ),
 ];

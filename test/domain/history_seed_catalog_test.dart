@@ -113,6 +113,50 @@ void main() {
       expect(catalog.hiringMilestones.length, 6);
     });
 
+    test('seeds 14 Action Plan items across 4 phases with unique leaf slugs and valid links', () {
+      expect(catalog.actionPlanItems.length, 14);
+      final slugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
+      final itemIds = <String>{};
+      final leafIds = <String>{};
+
+      for (final phase in ActionPhase.values) {
+        expect(
+          catalog.actionPlanItems.where((i) => i.phase == phase),
+          isNotEmpty,
+          reason: 'Missing action plan item for $phase',
+        );
+      }
+
+      for (final item in catalog.actionPlanItems) {
+        expect(slugPattern.hasMatch(item.id), isTrue, reason: item.id);
+        expect(itemIds.add(item.id), isTrue, reason: 'Duplicate ${item.id}');
+        expect(item.title, isNotEmpty, reason: item.id);
+        expect(item.timeframe, isNotEmpty, reason: item.id);
+        expect(item.summary, isNotEmpty, reason: item.id);
+        expect(item.details, isNotEmpty, reason: item.id);
+        expect(item.subSteps.length, greaterThanOrEqualTo(2), reason: item.id);
+
+        for (final sub in item.subSteps) {
+          expect(slugPattern.hasMatch(sub.id), isTrue, reason: sub.id);
+          expect(leafIds.add(sub.id), isTrue, reason: 'Duplicate ${sub.id}');
+          expect(sub.label, isNotEmpty, reason: sub.id);
+        }
+
+        for (final portal in item.links) {
+          final uri = Uri.tryParse(portal.url);
+          expect(uri, isNotNull, reason: portal.url);
+          expect(uri!.scheme == 'https' || uri.scheme == 'http', isTrue);
+          expect(portal.url.contains('('), isFalse, reason: portal.url);
+          expect(portal.url.contains(')'), isFalse, reason: portal.url);
+        }
+
+        for (final template in item.templates) {
+          expect(template.title, isNotEmpty, reason: item.id);
+          expect(template.body, isNotEmpty, reason: item.id);
+        }
+      }
+    });
+
     test('configures disjoint PWA manifest for /history_job_finder/', () {
       final manifest = jsonDecode(
         File('web/manifest.json').readAsStringSync(),

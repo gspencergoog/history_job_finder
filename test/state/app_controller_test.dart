@@ -393,7 +393,187 @@ void main() {
         final summary = controller.buildMarkdownSummary();
         expect(summary, contains('# History Job Explorer Summary'));
         expect(summary, contains('Columbia River Maritime Museum'));
+        expect(summary, isNot(contains('## Action Plan Progress')));
       },
     );
+
+    test('tracks leaf-only action checkoffs, rejects unknown IDs, short-circuits unchanged notes, and isolates undo', () async {
+      final store = InMemoryStateStore();
+      final urlAdapter = InMemoryUrlFragmentAdapter();
+      final controller = AppController(
+        store: store,
+        urlFragmentAdapter: urlAdapter,
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await urlAdapter.dispose();
+      });
+      await controller.initialize();
+
+      final item = controller.catalog.actionPlanItems.first;
+      expect(controller.completedActionCount, 0);
+      expect(controller.isActionItemCompleted(item), isFalse);
+
+      // Partial sub-step toggle does not mark parent complete.
+      await controller.toggleActionSubStep(item.id, item.subSteps.first.id);
+      expect(
+        controller.isActionSubStepCompleted(item.subSteps.first.id),
+        isTrue,
+      );
+      expect(controller.completedSubStepCount(item), 1);
+      expect(controller.isActionItemCompleted(item), isFalse);
+      expect(controller.completedActionCount, 0);
+
+      // Toggling parent from Partial marks all leaf IDs complete (never stores parent ID).
+      await controller.toggleActionItem(item.id);
+      expect(controller.isActionItemCompleted(item), isTrue);
+      expect(controller.completedActionCount, 1);
+      expect(
+        controller.localState.completedActionIds.contains(item.id),
+        isFalse,
+      );
+      expect(
+        controller.localState.completedActionIds,
+        containsAll(item.leafIds),
+      );
+
+      // Markdown summary now includes Action Plan Progress.
+      final summary = controller.buildMarkdownSummary();
+      expect(summary, contains('## Action Plan Progress'));
+      expect(summary, contains('Completed 1 of 14 items.'));
+      expect(summary, contains('- ${item.title}'));
+
+      // Toggling one sub-step OFF drops back to Partial cleanly.
+      await controller.toggleActionSubStep(item.id, item.subSteps.last.id);
+      expect(controller.isActionItemCompleted(item), isFalse);
+      expect(controller.completedSubStepCount(item), item.subSteps.length - 1);
+
+      // Toggling parent ON then OFF clears all leaf IDs.
+      await controller.toggleActionItem(item.id);
+      expect(controller.isActionItemCompleted(item), isTrue);
+      await controller.toggleActionItem(item.id);
+      expect(controller.isActionItemCompleted(item), isFalse);
+      expect(controller.completedSubStepCount(item), 0);
+
+      // Unknown item/subStep IDs are ignored.
+      await controller.toggleActionItem('nonexistent-item');
+      await controller.toggleActionSubStep(item.id, 'nonexistent-sub');
+      await controller.setActionNote('nonexistent-item', 'Should drop');
+      expect(controller.localState.completedActionIds, isEmpty);
+      expect(controller.localState.actionNotes, isEmpty);
+
+      // setActionNote clamps, deletes empty/whitespace, and short-circuits unchanged values.
+      var notifyCount = 0;
+      controller.addListener(() => notifyCount++);
+      await controller.setActionNote(item.id, 'A' * 650);
+      expect(controller.actionNoteFor(item.id).length, kMaxActionNoteChars);
+      expect(notifyCount, 1);
+
+      // Unchanged write short-circuits without notifying or persisting again.
+      await controller.setActionNote(item.id, 'A' * 650);
+      expect(notifyCount, 1);
+
+      // Blank note removes the key.
+      await controller.setActionNote(item.id, '   ');
+      expect(controller.localState.actionNotes.containsKey(item.id), isFalse);
+      expect(notifyCount, 2);
+
+      // Action mutations stay isolated from undoLastVerdict().
+      await controller.setVerdict('crmm-educator', ReactionVerdict.wouldTry);
+      expect(controller.canUndo, isTrue);
+      await controller.toggleActionItem(item.id);
+      await controller.setActionNote(item.id, 'Alert set');
+      await controller.undoLastVerdict();
+      expect(
+        controller.reactionFor('crmm-educator').verdict,
+        ReactionVerdict.unrated,
+      );
+      expect(controller.isActionItemCompleted(item), isTrue);
+      expect(controller.actionNoteFor(item.id), 'Alert set');
+    });
+
+    test('enforces read-only action controls in snapshot/fault modes and preserves local ac/an on empty snapshot import', () async {
+      const codec = DefaultSnapshotCodec();
+      final item = HistorySeedCatalog.instance.actionPlanItems.first;
+      final secondItem = HistorySeedCatalog.instance.actionPlanItems[1];
+
+      // Seed local progress and note.
+      final store = InMemoryStateStore(
+        initialState: UserState(
+          completedActionIds: item.leafIds.toSet(),
+          actionNotes: <String, String>{item.id: 'Local private note'},
+        ),
+      );
+      // Simulate an older Round-1 snapshot (empty ac and an).
+      final oldSnapshotFragment = (codec.encodeSnapshot(
+        UserState(
+          reactions: const <String, RoleReaction>{
+            'crmm-educator': RoleReaction(verdict: ReactionVerdict.wouldTry),
+          },
+        ),
+      ) as EncodeUrlOk).hashFragment;
+
+      final urlAdapter = InMemoryUrlFragmentAdapter(oldSnapshotFragment);
+      final controller = AppController(
+        store: store,
+        urlFragmentAdapter: urlAdapter,
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await urlAdapter.dispose();
+      });
+      await controller.initialize();
+
+      expect(controller.isViewingSnapshot, isTrue);
+      expect(controller.canEditActive, isFalse);
+
+      // Mutations are no-ops while viewing snapshot.
+      await controller.toggleActionItem(secondItem.id);
+      await controller.toggleActionSubStep(
+        secondItem.id,
+        secondItem.subSteps.first.id,
+      );
+      await controller.setActionNote(secondItem.id, 'Blocked in snapshot');
+      expect(controller.localState.completedActionIds, item.leafIds.toSet());
+      expect(controller.localState.actionNotes[secondItem.id], isNull);
+
+      // Importing empty-ac/an Round-1 snapshot preserves local ac and an.
+      await controller.importViewedSnapshotIntoLocal();
+      expect(controller.isViewingSnapshot, isFalse);
+      expect(controller.isActionItemCompleted(item), isTrue);
+      expect(controller.actionNoteFor(item.id), 'Local private note');
+
+      // Importing a snapshot with non-empty ac replaces completedActionIds while preserving empty an.
+      final newerFragment = (codec.encodeSnapshot(
+        UserState(completedActionIds: secondItem.leafIds.toSet()),
+      ) as EncodeUrlOk).hashFragment;
+      urlAdapter.emitFragment(newerFragment);
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.isViewingSnapshot, isTrue);
+      await controller.importViewedSnapshotIntoLocal();
+      expect(controller.isActionItemCompleted(item), isFalse);
+      expect(controller.isActionItemCompleted(secondItem), isTrue);
+      expect(controller.actionNoteFor(item.id), 'Local private note');
+
+      // Corrupt storage fault also blocks action mutations.
+      final corruptStore = InMemoryStateStore(
+        loadOverride: const LoadCorrupt(rawJson: '{bad json'),
+      );
+      final corruptUrl = InMemoryUrlFragmentAdapter();
+      final corruptController = AppController(
+        store: corruptStore,
+        urlFragmentAdapter: corruptUrl,
+      );
+      addTearDown(() async {
+        corruptController.dispose();
+        await corruptUrl.dispose();
+      });
+      await corruptController.initialize();
+      expect(corruptController.canEditActive, isFalse);
+      await corruptController.toggleActionItem(item.id);
+      await corruptController.setActionNote(item.id, 'Blocked on fault');
+      expect(corruptController.localState.completedActionIds, isEmpty);
+      expect(corruptController.localState.actionNotes, isEmpty);
+    });
   });
 }

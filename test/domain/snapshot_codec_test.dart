@@ -39,6 +39,8 @@ void main() {
       expect(state.customRoles.first.hasBaGrowthPath, isTrue);
       expect(state.resumeEdits['archival-research'], isNotEmpty);
       expect(state.writingSampleNote, contains('wartime field medicine'));
+      expect(state.completedActionIds, isEmpty);
+      expect(state.actionNotes, isEmpty);
     });
 
     test('enforces dm-before-sv precedence: rejects untagged Physics v1 and foreign v2 as wrongDomain', () {
@@ -302,5 +304,86 @@ void main() {
         );
       },
     );
+
+    test('serializes leaf-only ac by default, omits empty ac/an and private an, enforces caps, and keeps 24 roles + all 14 actions under 2,000 chars', () {
+      const catalog = HistorySeedCatalog.instance;
+
+      // Empty ac and an are omitted from toJson.
+      final emptyMap = UserState.empty().toJson(includePersonalEdits: true);
+      expect(emptyMap.containsKey('ac'), isFalse);
+      expect(emptyMap.containsKey('an'), isFalse);
+
+      // Full 24 rated roles + all 14 completed leaf sets fit under 2,000 chars.
+      final allLeafIds = <String>{
+        for (final item in catalog.actionPlanItems) ...item.leafIds,
+      };
+      final reactions = <String, RoleReaction>{
+        for (final role in catalog.roles)
+          role.id: RoleReaction(
+            verdict: ReactionVerdict.wouldTry,
+            chips: <String, ChipSentiment>{
+              role.statements.first.id: ChipSentiment.liked,
+            },
+            note: 'Strong fit',
+          ),
+      };
+      final state = UserState(
+        reactions: reactions,
+        completedActionIds: allLeafIds,
+        actionNotes: const <String, String>{
+          'w3-references': 'Professor Smith confirmed Jan 21',
+        },
+        updatedAtUtc: DateTime.utc(2026, 12, 18, 12),
+      );
+
+      final defaultJson = codec.encodeJson(state);
+      expect(defaultJson, contains('"ac"'));
+      expect(defaultJson, isNot(contains('"an"')));
+      expect(defaultJson, isNot(contains('Professor Smith')));
+
+      final optedInJson = codec.encodeJson(state, includePersonalEdits: true);
+      expect(optedInJson, contains('"ac"'));
+      expect(optedInJson, contains('"an"'));
+      expect(optedInJson, contains('Professor Smith'));
+
+      final encoded = codec.encodeSnapshot(state);
+      expect(encoded, isA<EncodeUrlOk>());
+      final fragment = (encoded as EncodeUrlOk).hashFragment;
+      expect(fragment.length, lessThanOrEqualTo(2000));
+
+      final roundTripped =
+          (codec.decodeSnapshot(fragment) as DecodeOk<UserState>).value;
+      expect(roundTripped.completedActionIds, allLeafIds);
+      expect(roundTripped.actionNotes, isEmpty);
+
+      // Decode bounds: key length (1..64), value clamp (500), entry caps (200 / 50).
+      final boundedPayload = jsonEncode(<String, Object?>{
+        'sv': 1,
+        'dm': 'history',
+        'rx': <String, Object?>{},
+        'ac': <Object?>[
+          '',
+          '   ',
+          'x' * (kMaxActionIdChars + 1),
+          42,
+          for (var i = 0; i < kMaxCompletedActionIds + 20; i++) 'leaf-$i',
+        ],
+        'an': <String, Object?>{
+          '': 'drop empty key',
+          'k' * (kMaxActionIdChars + 1): 'drop oversized key',
+          'blank-val': '   ',
+          'clamped-val': 'z' * (kMaxActionNoteChars + 100),
+          for (var i = 0; i < kMaxActionNoteEntries + 10; i++)
+            'note-$i': 'Entry $i',
+        },
+        'ts': '2026-12-18T00:00:00Z',
+      });
+      final parsed =
+          (codec.decodeJson(boundedPayload) as DecodeOk<UserState>).value;
+      expect(parsed.completedActionIds.length, kMaxCompletedActionIds);
+      expect(parsed.actionNotes.length, kMaxActionNoteEntries);
+      expect(parsed.actionNotes.containsKey('blank-val'), isFalse);
+      expect(parsed.actionNotes['clamped-val']?.length, kMaxActionNoteChars);
+    });
   });
 }

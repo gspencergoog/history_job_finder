@@ -307,6 +307,82 @@ class AppController extends ChangeNotifier {
     await _persistLocalState(_localState.copyWith(writingSampleNote: clamped));
   }
 
+  /// Whether every leaf ID of [item] is checked in [activeState].
+  bool isActionItemCompleted(ActionPlanItem item) =>
+      item.leafIds.every(activeState.completedActionIds.contains);
+
+  /// Whether a specific action sub-step leaf ID is checked in [activeState].
+  bool isActionSubStepCompleted(String subStepId) =>
+      activeState.completedActionIds.contains(subStepId);
+
+  /// Count of completed sub-steps for [item] in [activeState].
+  int completedSubStepCount(ActionPlanItem item) => item.subSteps
+      .where((sub) => activeState.completedActionIds.contains(sub.id))
+      .length;
+
+  /// Number of seeded top-level [ActionPlanItem]s currently complete.
+  int get completedActionCount =>
+      _catalog.actionPlanItems.where(isActionItemCompleted).length;
+
+  /// Local private note recorded for [itemId] in [activeState], or empty.
+  String actionNoteFor(String itemId) => activeState.actionNotes[itemId] ?? '';
+
+  /// Toggles all leaf IDs for [itemId] on when incomplete, or off when
+  /// complete. No-op when [!canEditActive] or [itemId] is unknown.
+  Future<void> toggleActionItem(String itemId) async {
+    if (!canEditActive) return;
+    final item = _findActionItem(itemId);
+    if (item == null) return;
+    final updated = Set<String>.from(_localState.completedActionIds);
+    final isComplete = item.leafIds.every(updated.contains);
+    if (isComplete) {
+      updated.removeAll(item.leafIds);
+    } else {
+      updated.addAll(item.leafIds);
+    }
+    await _persistLocalState(_localState.copyWith(completedActionIds: updated));
+  }
+
+  /// Toggles a single [subStepId] belonging to [itemId]. No-op when
+  /// [!canEditActive] or the `(itemId, subStepId)` pair is unknown.
+  Future<void> toggleActionSubStep(String itemId, String subStepId) async {
+    if (!canEditActive) return;
+    final item = _findActionItem(itemId);
+    if (item == null) return;
+    if (!item.subSteps.any((sub) => sub.id == subStepId)) return;
+    final updated = Set<String>.from(_localState.completedActionIds);
+    if (!updated.remove(subStepId)) {
+      updated.add(subStepId);
+    }
+    await _persistLocalState(_localState.copyWith(completedActionIds: updated));
+  }
+
+  /// Updates the local private note for [itemId], rejecting unknown item IDs,
+  /// clamping to [kMaxActionNoteChars], removing empty keys, and skipping
+  /// writes when unchanged.
+  Future<void> setActionNote(String itemId, String note) async {
+    if (!canEditActive) return;
+    if (_findActionItem(itemId) == null) return;
+    final clamped = clampActionNote(note);
+    final normalized = clamped.trim().isEmpty ? '' : clamped;
+    final current = _localState.actionNotes[itemId] ?? '';
+    if (normalized == current) return;
+    final notes = Map<String, String>.from(_localState.actionNotes);
+    if (normalized.isEmpty) {
+      notes.remove(itemId);
+    } else {
+      notes[itemId] = normalized;
+    }
+    await _persistLocalState(_localState.copyWith(actionNotes: notes));
+  }
+
+  ActionPlanItem? _findActionItem(String itemId) {
+    for (final item in _catalog.actionPlanItems) {
+      if (item.id == itemId) return item;
+    }
+    return null;
+  }
+
   /// Validates and adds a user-created custom role with track-default axes
   /// and History statement tags (`[dailyMedium, workSetting]` on duties and
   /// `[careerHorizon]` on the tradeoff bullet).
@@ -458,10 +534,18 @@ class AppController extends ChangeNotifier {
     final mergedWritingNote = snapshot.writingSampleNote.isEmpty
         ? _localState.writingSampleNote
         : snapshot.writingSampleNote;
+    final mergedCompletedActions = snapshot.completedActionIds.isEmpty
+        ? _localState.completedActionIds
+        : snapshot.completedActionIds;
+    final mergedActionNotes = snapshot.actionNotes.isEmpty
+        ? _localState.actionNotes
+        : snapshot.actionNotes;
     await _persistLocalState(
       snapshot.copyWith(
         resumeEdits: mergedEdits,
         writingSampleNote: mergedWritingNote,
+        completedActionIds: mergedCompletedActions,
+        actionNotes: mergedActionNotes,
       ),
     );
     _selectFirstUnratedIndex();
@@ -555,7 +639,24 @@ class AppController extends ChangeNotifier {
     _appendTopTracksMarkdown(buffer, currentProfile.trackRankings);
     _appendGuardrailsMarkdown(buffer, currentProfile.guardrails);
     _appendWouldTryMarkdown(buffer);
+    _appendActionPlanMarkdown(buffer);
     return buffer.toString().trimRight();
+  }
+
+  void _appendActionPlanMarkdown(StringBuffer buffer) {
+    final completedItems = _catalog.actionPlanItems
+        .where(isActionItemCompleted)
+        .toList();
+    if (completedItems.isEmpty) return;
+    buffer
+      ..writeln()
+      ..writeln('## Action Plan Progress')
+      ..writeln(
+        'Completed ${completedItems.length} of ${_catalog.actionPlanItems.length} items.',
+      );
+    for (final item in completedItems) {
+      buffer.writeln('- ${item.title}');
+    }
   }
 
   void _appendTopTracksMarkdown(

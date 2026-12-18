@@ -12,10 +12,28 @@ const int kCurrentSchemaVersion = 1;
 /// Hard character cap enforced on `UserState.writingSampleNote`.
 const int kMaxWritingSampleChars = 1500;
 
+/// Hard character cap enforced on each note in `UserState.actionNotes`.
+const int kMaxActionNoteChars = 500;
+
+/// Maximum length accepted for a persisted action ID or note key.
+const int kMaxActionIdChars = 64;
+
+/// Maximum number of completed action leaf IDs decoded into `UserState`.
+const int kMaxCompletedActionIds = 200;
+
+/// Maximum number of per-item action notes decoded into `UserState`.
+const int kMaxActionNoteEntries = 50;
+
 /// Clamps [text] to [kMaxWritingSampleChars] code units.
 String clampWritingSampleNote(String text) {
   if (text.length <= kMaxWritingSampleChars) return text;
   return text.substring(0, kMaxWritingSampleChars);
+}
+
+/// Clamps [text] to [kMaxActionNoteChars] code units.
+String clampActionNote(String text) {
+  if (text.length <= kMaxActionNoteChars) return text;
+  return text.substring(0, kMaxActionNoteChars);
 }
 
 /// The eight non-defense History BA career tracks.
@@ -538,11 +556,15 @@ class UserState {
     List<RoleEntry> customRoles = const <RoleEntry>[],
     Map<String, String> resumeEdits = const <String, String>{},
     String writingSampleNote = '',
+    Set<String> completedActionIds = const <String>{},
+    Map<String, String> actionNotes = const <String, String>{},
     DateTime? updatedAtUtc,
   }) : reactions = Map<String, RoleReaction>.unmodifiable(reactions),
        customRoles = List<RoleEntry>.unmodifiable(customRoles),
        resumeEdits = Map<String, String>.unmodifiable(resumeEdits),
        writingSampleNote = clampWritingSampleNote(writingSampleNote),
+       completedActionIds = Set<String>.unmodifiable(completedActionIds),
+       actionNotes = Map<String, String>.unmodifiable(actionNotes),
        updatedAtUtc = (updatedAtUtc ?? DateTime.now().toUtc()).toUtc();
 
   /// Wire and storage schema version (must equal `1`).
@@ -563,6 +585,12 @@ class UserState {
   /// Locally editable writing-sample preparation notepad (`<= 1,500` chars).
   final String writingSampleNote;
 
+  /// Completed leaf action IDs persisted in sorted wire key `"ac"`.
+  final Set<String> completedActionIds;
+
+  /// Private per-item Action Plan notes (`<= 500` chars each), wire key `"an"`.
+  final Map<String, String> actionNotes;
+
   /// Last mutation timestamp in UTC.
   final DateTime updatedAtUtc;
 
@@ -576,6 +604,8 @@ class UserState {
     List<RoleEntry>? customRoles,
     Map<String, String>? resumeEdits,
     String? writingSampleNote,
+    Set<String>? completedActionIds,
+    Map<String, String>? actionNotes,
     DateTime? updatedAtUtc,
   }) {
     return UserState(
@@ -585,20 +615,24 @@ class UserState {
       customRoles: customRoles ?? this.customRoles,
       resumeEdits: resumeEdits ?? this.resumeEdits,
       writingSampleNote: writingSampleNote ?? this.writingSampleNote,
+      completedActionIds: completedActionIds ?? this.completedActionIds,
+      actionNotes: actionNotes ?? this.actionNotes,
       updatedAtUtc: updatedAtUtc ?? DateTime.now().toUtc(),
     );
   }
 
   /// Serializes this state using compact wire keys.
   ///
-  /// When [includePersonalEdits] is `false`, both [resumeEdits] (`"rm"`) and
-  /// [writingSampleNote] (`"wn"`) are omitted so personal drafts stay local
-  /// unless explicitly shared.
+  /// When [includePersonalEdits] is `false`, [resumeEdits] (`"rm"`),
+  /// [writingSampleNote] (`"wn"`), and [actionNotes] (`"an"`) are omitted so
+  /// personal drafts stay local unless explicitly shared. Completed action
+  /// leaf IDs (`"ac"`) remain included when non-empty.
   Map<String, Object?> toJson({bool includePersonalEdits = true}) {
     final compactReactions = <String, Object?>{
       for (final entry in reactions.entries)
         if (!entry.value.isEmpty) entry.key: entry.value.toJson(),
     };
+    final sortedCompleted = completedActionIds.toList()..sort();
     return <String, Object?>{
       'sv': schemaVersion,
       'dm': domainId,
@@ -608,12 +642,14 @@ class UserState {
       if (includePersonalEdits && resumeEdits.isNotEmpty) 'rm': resumeEdits,
       if (includePersonalEdits && writingSampleNote.isNotEmpty)
         'wn': writingSampleNote,
+      if (sortedCompleted.isNotEmpty) 'ac': sortedCompleted,
+      if (includePersonalEdits && actionNotes.isNotEmpty) 'an': actionNotes,
       'ts': updatedAtUtc.toUtc().toIso8601String(),
     };
   }
 
   /// Deserializes a v1 History state map, ignoring unknown keys and clamping
-  /// `"wn"` to [kMaxWritingSampleChars].
+  /// `"wn"`, `"ac"`, and `"an"` to their configured bounds.
   factory UserState.fromJson(
     Map<String, Object?> json, {
     Map<CareerTrackId, Map<PreferenceAxis, double>>? trackDefaults,
@@ -628,6 +664,8 @@ class UserState {
       customRoles: _parseCustomRoles(json['cr'], trackDefaults),
       resumeEdits: _parseResumeEdits(json['rm']),
       writingSampleNote: clampWritingSampleNote(_readString(json['wn'])),
+      completedActionIds: _parseCompletedActionIds(json['ac']),
+      actionNotes: _parseActionNotes(json['an']),
       updatedAtUtc:
           parsedTs ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     );
@@ -832,6 +870,90 @@ class TargetEmployer {
   final String careersLabel;
 }
 
+/// Phase grouping for the interactive Winter Break and Spring 2027 Action Plan.
+enum ActionPhase {
+  sprint1Setup('Sprint 1', 'Dec 18 to Jan 2'),
+  sprint2Resumes('Sprint 2', 'Jan 3 to Jan 18'),
+  sprint3Outreach('Sprint 3', 'Jan 19 to Jan 31'),
+  spring2027('Spring 2027', 'Feb to Jun 2027');
+
+  const ActionPhase(this.label, this.window);
+
+  /// Short chip and section label.
+  final String label;
+
+  /// Human-readable date range for the sprint or phase.
+  final String window;
+}
+
+/// Checkable sub-step belonging to a top-level [ActionPlanItem].
+class ActionSubStep {
+  const ActionSubStep({required this.id, required this.label});
+
+  /// Immutable slug persisted inside `UserState.completedActionIds` (`"ac"`).
+  final String id;
+
+  /// Concise description of the concrete sub-step.
+  final String label;
+}
+
+/// Copyable PII-free template snippet embedded inside an [ActionPlanItem].
+class ActionCopyTemplate {
+  const ActionCopyTemplate({required this.title, required this.body});
+
+  /// Heading displayed above the template box.
+  final String title;
+
+  /// Ready-to-copy PII-free template text.
+  final String body;
+}
+
+/// Checkable Action Plan item rendered in the `Plan` tab.
+class ActionPlanItem {
+  const ActionPlanItem({
+    required this.id,
+    required this.phase,
+    required this.title,
+    required this.timeframe,
+    required this.summary,
+    required this.details,
+    this.subSteps = const <ActionSubStep>[],
+    this.links = const <RolePortal>[],
+    this.templates = const <ActionCopyTemplate>[],
+  });
+
+  /// Immutable slug for the item (also used as the key in `actionNotes`).
+  final String id;
+
+  /// Phase grouping for filter chips and section headers.
+  final ActionPhase phase;
+
+  /// Short actionable item title.
+  final String title;
+
+  /// Target date or sprint window badge.
+  final String timeframe;
+
+  /// One-line summary visible before expanding the card.
+  final String summary;
+
+  /// Practical bullet points shown when expanded.
+  final List<String> details;
+
+  /// Granular checkable sub-steps; when empty, [id] acts as the single leaf.
+  final List<ActionSubStep> subSteps;
+
+  /// Verified external portal links relevant to this item.
+  final List<RolePortal> links;
+
+  /// Optional PII-free copyable message or resume templates.
+  final List<ActionCopyTemplate> templates;
+
+  /// Leaf completion IDs persisted in `UserState.completedActionIds` (`"ac"`).
+  Iterable<String> get leafIds =>
+      subSteps.isEmpty ? <String>[id] : subSteps.map((s) => s.id);
+}
+
 Map<String, ChipSentiment> _parseChips(Object? rawChips) {
   final chips = <String, ChipSentiment>{};
   if (rawChips is! Map) return chips;
@@ -893,6 +1015,36 @@ Map<String, String> _parseResumeEdits(Object? rawRm) {
     }
   }
   return resumeEdits;
+}
+
+Set<String> _parseCompletedActionIds(Object? rawAc) {
+  final ids = <String>{};
+  if (rawAc is! List) return ids;
+  for (final item in rawAc) {
+    if (ids.length >= kMaxCompletedActionIds) break;
+    if (item is! String) continue;
+    final trimmed = item.trim();
+    if (trimmed.isNotEmpty && trimmed.length <= kMaxActionIdChars) {
+      ids.add(trimmed);
+    }
+  }
+  return ids;
+}
+
+Map<String, String> _parseActionNotes(Object? rawAn) {
+  final notes = <String, String>{};
+  if (rawAn is! Map) return notes;
+  for (final entry in rawAn.entries) {
+    if (notes.length >= kMaxActionNoteEntries) break;
+    if (entry.key is! String || entry.value is! String) continue;
+    final key = (entry.key as String).trim();
+    if (key.isEmpty || key.length > kMaxActionIdChars) continue;
+    final clamped = clampActionNote(entry.value as String);
+    if (clamped.trim().isNotEmpty) {
+      notes[key] = clamped;
+    }
+  }
+  return notes;
 }
 
 Map<String, Object?> _toStringKeyMap(Map<dynamic, dynamic> raw) =>
