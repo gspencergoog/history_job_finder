@@ -365,5 +365,143 @@ void main() {
         expect(futureController.canMutateLocal, isFalse);
       },
     );
+
+    testWidgets(
+      'navigates 4 tabs including Plan on 375x812 and 1280x800, persists checkoffs and notes, jumps from SearchTab, and enforces snapshot privacy/read-only',
+      (tester) async {
+        await setViewport(tester, const Size(375, 812));
+        final store = InMemoryStateStore();
+        final urlAdapter = InMemoryUrlFragmentAdapter();
+        final browserActions = FakeBrowserActions();
+        final copiedTexts = <String>[];
+        final controller = AppController(
+          store: store,
+          urlFragmentAdapter: urlAdapter,
+        );
+        await controller.initialize();
+        addTearDown(() async {
+          controller.dispose();
+          await urlAdapter.dispose();
+        });
+
+        await tester.pumpWidget(
+          HistoryJobFinderApp(
+            controller: controller,
+            browserActions: browserActions,
+            copyToClipboard: (text) async => copiedTexts.add(text),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Jump from SearchTab -> Open Action Plan -> PlanTab.
+        await tester.tap(find.text('Search'));
+        await tester.pumpAndSettle();
+        final openPlanButton = find.text('Open Action Plan');
+        await tester.scrollUntilVisible(
+          openPlanButton,
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(openPlanButton);
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('0 of 14'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Expand first Sprint 1 item, check a sub-step, then complete via parent checkbox.
+        final firstItem = controller.catalog.actionPlanItems.first;
+        final itemTitleFinder = find.text(firstItem.title);
+        await tester.ensureVisible(itemTitleFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(itemTitleFinder);
+        await tester.pumpAndSettle();
+
+        final firstSubStepFinder = find.text(firstItem.subSteps.first.label);
+        await tester.ensureVisible(firstSubStepFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(firstSubStepFinder);
+        await tester.pumpAndSettle();
+        expect(controller.completedSubStepCount(firstItem), 1);
+
+        // Enter a local private note on the expanded item.
+        final noteField = find.byType(TextField).first;
+        await tester.ensureVisible(noteField);
+        await tester.pumpAndSettle();
+        await tester.enterText(noteField, 'Saved GS-1421 and GS-1016 alerts.');
+        await tester.pumpAndSettle();
+        expect(
+          controller.actionNoteFor(firstItem.id),
+          'Saved GS-1421 and GS-1016 alerts.',
+        );
+
+        // Complete all leaves of the first item and export #s= link.
+        await controller.toggleActionItem(firstItem.id);
+        await tester.pumpAndSettle();
+        expect(controller.completedActionCount, 1);
+
+        await tester.tap(find.byTooltip('Share / Export'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Copy Share Link'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+        expect(copiedTexts, hasLength(1));
+        final exportedUrl = copiedTexts.single;
+        final hashIndex = exportedUrl.indexOf('#s=');
+        expect(hashIndex, greaterThan(-1));
+        final fragment = exportedUrl.substring(hashIndex);
+
+        // Decoded #s= keeps "ac" checkoffs and excludes private "an" notes.
+        const codec = DefaultSnapshotCodec();
+        final decoded =
+            (codec.decodeSnapshot(fragment) as DecodeOk<UserState>).value;
+        expect(decoded.completedActionIds, containsAll(firstItem.leafIds));
+        expect(decoded.actionNotes, isEmpty);
+
+        // Re-initialize against the same store to confirm persistence at desktop 1280x800.
+        await setViewport(tester, const Size(1280, 800));
+        final reloadedUrlAdapter = InMemoryUrlFragmentAdapter(fragment);
+        final reloadedController = AppController(
+          store: store,
+          urlFragmentAdapter: reloadedUrlAdapter,
+        );
+        await reloadedController.initialize();
+        addTearDown(() async {
+          reloadedController.dispose();
+          await reloadedUrlAdapter.dispose();
+        });
+
+        expect(
+          reloadedController.localState.completedActionIds,
+          containsAll(firstItem.leafIds),
+        );
+        expect(
+          reloadedController.localState.actionNotes[firstItem.id],
+          'Saved GS-1421 and GS-1016 alerts.',
+        );
+        expect(reloadedController.isViewingSnapshot, isTrue);
+
+        await tester.pumpWidget(
+          HistoryJobFinderApp(
+            key: const ValueKey<String>('reloaded-desktop-app'),
+            controller: reloadedController,
+            browserActions: browserActions,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(NavigationRail), findsOneWidget);
+        expect(find.byType(NavigationBar), findsNothing);
+
+        await tester.tap(find.text('Plan'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('1 of 14'), findsOneWidget);
+        // Checkboxes are disabled while viewing snapshot.
+        final checkboxes = tester.widgetList<Checkbox>(find.byType(Checkbox));
+        expect(checkboxes, isNotEmpty);
+        expect(checkboxes.every((c) => c.onChanged == null), isTrue);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

@@ -2810,8 +2810,8 @@ const List<ActionPlanItem> _actionPlanItems = <ActionPlanItem>[
     timeframe: 'Dec 18 to Jan 2',
     summary: 'Set up your SOLAA portal account and track exact unit deadlines ahead of the March 1, 2027 Summer cohort cutoff.',
     details: <String>[
-      'Primary Summer 2027 Smithsonian deadline is March 1, 2027, though individual divisions occasionally close in mid-February.',
-      'Check stipended opportunities in NMAH Division of Medicine & Science, Division of Political & Military History, and Smithsonian Institution Archives.',
+      'National Air and Space Museum Summer 2027 closes January 31, 2027; primary NMAH and Smithsonian Institution Archives Summer 2027 deadlines are March 1, 2027 (check exact unit dates inside SOLAA).',
+      'Bookmark NMAH Division of Medicine & Science, Division of Political & Military History, NASM, and Smithsonian Institution Archives.',
     ],
     subSteps: <ActionSubStep>[
       ActionSubStep(
@@ -2856,8 +2856,14 @@ const List<ActionPlanItem> _actionPlanItems = <ActionPlanItem>[
       ),
     ],
     links: <RolePortal>[
-      RolePortal(label: 'ACE EPIC', url: 'https://www.usaconservation.org/'),
-      RolePortal(label: 'SCA', url: 'https://www.thesca.org/'),
+      RolePortal(
+        label: 'ACE EPIC Board',
+        url: 'https://usaconservation.applicantpool.com/jobs/',
+      ),
+      RolePortal(
+        label: 'SCA Board',
+        url: 'https://myjobs.adp.com/scacareers/cx/job-listing',
+      ),
     ],
   ),
 
@@ -2994,9 +3000,9 @@ const List<ActionPlanItem> _actionPlanItems = <ActionPlanItem>[
   ActionPlanItem(
     id: 'w3-references',
     phase: ActionPhase.sprint3Outreach,
-    title: 'Request 2 professor references by Jan 20',
-    timeframe: 'Jan 19 to Jan 31',
-    summary: 'Ask two faculty members six weeks ahead of the March 1 SOLAA and fellowship deadlines.',
+    title: 'Request 2 professor references early (Dec to Jan)',
+    timeframe: 'Dec 20 to Jan 20',
+    summary: 'Email two faculty members before Christmas for January deadlines (Jan 4 to 16) or by Jan 20 for March 1 SOLAA and fellowships.',
     details: <String>[
       'Include your current resume, thesis excerpt, and target deadline list once they confirm.',
       'Prioritize your thesis advisor plus one professor who can speak directly to your primary-source research and writing.',
@@ -3121,7 +3127,7 @@ const List<ActionPlanItem> _actionPlanItems = <ActionPlanItem>[
       ),
       ActionSubStep(
         id: 'w4-weekly-boards-2',
-        label: 'Set a recurring 30-minute weekly scan and save promising leads into SearchTab',
+        label: 'Set a recurring 30-minute weekly scan and save promising leads into the Search tab',
       ),
     ],
     links: <RolePortal>[

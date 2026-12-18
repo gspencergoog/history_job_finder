@@ -522,5 +522,50 @@ void main() {
         expect(lockedButton.onPressed, isNull);
       },
     );
+
+    testWidgets(
+      'renders Open Action Plan button only when onOpenPlan is provided and invokes callback on tap',
+      (tester) async {
+        tester.view.physicalSize = const Size(375, 812);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final urlAdapter = InMemoryUrlFragmentAdapter();
+        final controller = await _createInitializedController(
+          urlAdapter: urlAdapter,
+        );
+        addTearDown(() async {
+          controller.dispose();
+          await urlAdapter.dispose();
+        });
+
+        await tester.pumpWidget(
+          _wrapWithApp(SearchTab(controller: controller)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Open Action Plan'), findsNothing);
+
+        var openPlanCalls = 0;
+        await tester.pumpWidget(
+          _wrapWithApp(
+            SearchTab(
+              controller: controller,
+              onOpenPlan: () => openPlanCalls++,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final openPlanButton = find.text('Open Action Plan');
+        expect(openPlanButton, findsOneWidget);
+        await tester.ensureVisible(openPlanButton);
+        await tester.tap(openPlanButton);
+        await tester.pumpAndSettle();
+
+        expect(openPlanCalls, 1);
+      },
+    );
   });
 }

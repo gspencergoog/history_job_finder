@@ -1,22 +1,18 @@
 /// Share/export sheet, paste/bundle import dialogs, and recovery banners.
 library;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/models.dart';
 import '../domain/snapshot_codec.dart';
 import '../state/app_controller.dart';
 import '../storage/browser_actions.dart';
+import 'ui_actions.dart';
+
+export 'ui_actions.dart' show ClipboardWriter;
 
 /// Default download filename for local History Job Explorer JSON backups.
 const String kHistoryBackupFilename = 'history-job-explorer-backup.json';
-
-/// Callback signature for copying text to the clipboard.
-typedef ClipboardWriter = Future<void> Function(String text);
-
-Future<void> _defaultCopyToClipboard(String text) =>
-    Clipboard.setData(ClipboardData(text: text));
 
 /// Opens the modal bottom sheet for sharing links, JSON, summaries, and backups.
 Future<void> showShareSheet(
@@ -122,10 +118,10 @@ class SnapshotViewerBanner extends StatelessWidget {
                   runSpacing: 8,
                   children: <Widget>[
                     OutlinedButton(
-                      onPressed: () => _copyWithFallback(
+                      onPressed: () => copyTextWithFallback(
                         context,
                         controller.buildMarkdownSummary(),
-                        copyToClipboard ?? _defaultCopyToClipboard,
+                        writer: copyToClipboard,
                         label: 'Markdown Summary',
                       ),
                       child: const Text('Copy Markdown Summary'),
@@ -215,9 +211,6 @@ class _ShareSheetState extends State<ShareSheet> {
   String? _inlineWarning;
   String? _inlineStatus;
 
-  ClipboardWriter get _clipboardWriter =>
-      widget.copyToClipboard ?? _defaultCopyToClipboard;
-
   @override
   Widget build(BuildContext context) {
     final hasCustomRoles = widget.controller.activeState.customRoles.isNotEmpty;
@@ -246,9 +239,11 @@ class _ShareSheetState extends State<ShareSheet> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: _includePersonalEdits,
-              title: const Text('Include local resume & writing sample edits'),
+              title: const Text(
+                'Include local resume, writing-sample, and action-plan notes',
+              ),
               subtitle: const Text(
-                'Off by default so personal resume wording and writing-sample notes stay local unless opted in.',
+                'Off by default so personal resume wording, writing-sample notes, and action-plan notes stay local unless opted in.',
               ),
               onChanged: (value) =>
                   setState(() => _includePersonalEdits = value ?? false),
@@ -261,7 +256,7 @@ class _ShareSheetState extends State<ShareSheet> {
             _SheetActionTile(
               icon: Icons.link,
               title: 'Copy Share Link',
-              subtitle: 'Encodes your ratings into a compact #s= URL.',
+              subtitle: 'Encodes your ratings and checked-off action-plan progress into a compact #s= URL.',
               onTap: _copyShareLink,
             ),
             _SheetActionTile(
@@ -273,13 +268,13 @@ class _ShareSheetState extends State<ShareSheet> {
             _SheetActionTile(
               icon: Icons.summarize_outlined,
               title: 'Copy Markdown Summary',
-              subtitle: 'Copies top tracks, guardrails, and Would Try roles.',
+              subtitle: 'Copies top tracks, guardrails, Would Try roles, and completed action-plan items.',
               onTap: _copySummary,
             ),
             _SheetActionTile(
               icon: Icons.download_outlined,
               title: 'Download .json',
-              subtitle: 'Saves a full local backup including resume & writing-sample edits.',
+              subtitle: 'Saves a full local backup including resume, writing-sample, and action-plan notes.',
               onTap: _downloadBackupJson,
             ),
             if (hasCustomRoles)
@@ -359,10 +354,10 @@ class _ShareSheetState extends State<ShareSheet> {
   }
 
   Future<void> _copyInsideSheet(String text, String label) async {
-    final copied = await _copyWithFallback(
+    final copied = await copyTextWithFallback(
       context,
       text,
-      _clipboardWriter,
+      writer: widget.copyToClipboard,
       label: label,
     );
     if (!mounted) return;
@@ -720,35 +715,4 @@ String _formatDecodeError(DecodeErr<UserState> error) {
     CodecErrorKind.invalidJson => 'Invalid JSON: ${error.message}',
     CodecErrorKind.invalidEncoding => 'Invalid encoding: ${error.message}',
   };
-}
-
-Future<bool> _copyWithFallback(
-  BuildContext context,
-  String text,
-  ClipboardWriter writer, {
-  required String label,
-}) async {
-  try {
-    await writer(text);
-    return true;
-  } on Object {
-    if (!context.mounted) return false;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Copy $label Manually'),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 320),
-          child: SingleChildScrollView(child: SelectableText(text)),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-    return false;
-  }
 }

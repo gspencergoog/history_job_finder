@@ -520,8 +520,9 @@ class AppController extends ChangeNotifier {
   /// Imports the currently viewed snapshot into local storage after user
   /// confirmation.
   ///
-  /// No-op when [!canMutateLocal]. Preserves local `resumeEdits` and
-  /// `writingSampleNote` whenever the imported snapshot leaves them empty.
+  /// No-op when [!canMutateLocal]. Preserves local `resumeEdits`,
+  /// `writingSampleNote`, `completedActionIds`, and `actionNotes` whenever the
+  /// imported snapshot leaves them empty.
   Future<void> importViewedSnapshotIntoLocal() async {
     final snapshot = _viewedSnapshot;
     if (snapshot == null || !canMutateLocal) return;

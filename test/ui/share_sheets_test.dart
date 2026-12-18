@@ -114,7 +114,7 @@ void main() {
     }
 
     testWidgets(
-      'includePersonalEdits defaults to false (omitting rm and wn) and includes both when opted in',
+      'includePersonalEdits defaults to false (omitting rm, wn, and an while keeping ac) and includes all when opted in',
       (tester) async {
         final urlAdapter = InMemoryUrlFragmentAdapter();
         final controller = await _createController(urlAdapter: urlAdapter);
@@ -129,6 +129,11 @@ void main() {
         );
         await controller.setWritingSampleNote(
           'Excerpt from wartime field medicine capstone pp. 12-16.',
+        );
+        await controller.toggleActionSubStep('w1-usajobs', 'w1-usajobs-1');
+        await controller.setActionNote(
+          'w1-usajobs',
+          'Saved federal search filter note',
         );
 
         final copiedTexts = <String>[];
@@ -156,7 +161,7 @@ void main() {
         final checkbox = tester.widget<CheckboxListTile>(
           find.widgetWithText(
             CheckboxListTile,
-            'Include local resume & writing sample edits',
+            'Include local resume, writing-sample, and action-plan notes',
           ),
         );
         expect(checkbox.value, isFalse);
@@ -164,17 +169,23 @@ void main() {
         await tester.tap(find.text('Copy JSON'));
         await tester.pumpAndSettle();
         expect(copiedTexts, hasLength(1));
+        expect(copiedTexts.first.contains('"ac"'), isTrue);
+        expect(copiedTexts.first.contains('w1-usajobs-1'), isTrue);
         expect(copiedTexts.first.contains('"rm"'), isFalse);
         expect(copiedTexts.first.contains('"wn"'), isFalse);
+        expect(copiedTexts.first.contains('"an"'), isFalse);
 
         await tester.tap(
-          find.text('Include local resume & writing sample edits'),
+          find.text(
+            'Include local resume, writing-sample, and action-plan notes',
+          ),
         );
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Copy JSON'));
         await tester.pumpAndSettle();
         expect(copiedTexts, hasLength(2));
+        expect(copiedTexts.last.contains('"ac"'), isTrue);
         expect(copiedTexts.last.contains('"rm"'), isTrue);
         expect(
           copiedTexts.last.contains('Custom archival resume bullet'),
@@ -183,6 +194,11 @@ void main() {
         expect(copiedTexts.last.contains('"wn"'), isTrue);
         expect(
           copiedTexts.last.contains('wartime field medicine capstone'),
+          isTrue,
+        );
+        expect(copiedTexts.last.contains('"an"'), isTrue);
+        expect(
+          copiedTexts.last.contains('Saved federal search filter note'),
           isTrue,
         );
       },
@@ -203,6 +219,11 @@ void main() {
           'Local resume edit',
         );
         await controller.setWritingSampleNote('Draft writing sample outline');
+        await controller.toggleActionSubStep('w1-usajobs', 'w1-usajobs-1');
+        await controller.setActionNote(
+          'w1-usajobs',
+          'Local action-plan backup note',
+        );
         final browserActions = FakeBrowserActions();
 
         await tester.pumpWidget(
@@ -251,6 +272,14 @@ void main() {
         expect(
           browserActions.downloads.first.content.contains(
             'Draft writing sample outline',
+          ),
+          isTrue,
+        );
+        expect(browserActions.downloads.first.content.contains('"ac"'), isTrue);
+        expect(browserActions.downloads.first.content.contains('"an"'), isTrue);
+        expect(
+          browserActions.downloads.first.content.contains(
+            'Local action-plan backup note',
           ),
           isTrue,
         );

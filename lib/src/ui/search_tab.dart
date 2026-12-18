@@ -4,12 +4,15 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/models.dart';
 import '../domain/snapshot_codec.dart';
 import '../state/app_controller.dart';
 import '../storage/browser_actions.dart';
+import 'ui_actions.dart';
+
+export 'ui_actions.dart'
+    show ExternalUrlLauncher, parseSafeExternalUri, launchSafeExternalUrl;
 
 /// Filter options for the Progressive Geographic Hubs directory.
 enum _HubFilter {
@@ -32,34 +35,6 @@ const List<String> _resourceCategoryOrder = <String>[
   'Boolean Queries',
 ];
 
-/// Callback signature for launching an external validated URL.
-typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
-
-/// Returns a validated `http://` or `https://` [Uri] with a non-empty host and
-/// no parentheses, or `null` if [rawUrl] is unsafe or invalid.
-Uri? parseSafeExternalUri(String rawUrl) {
-  if (!AppController.isValidPortalUrl(rawUrl)) return null;
-  return Uri.tryParse(rawUrl.trim());
-}
-
-/// Launches [rawUrl] only after confirming it is a valid `http://` or
-/// `https://` URL via [parseSafeExternalUri].
-Future<bool> launchSafeExternalUrl(
-  String rawUrl, {
-  ExternalUrlLauncher? launcher,
-}) async {
-  final uri = parseSafeExternalUri(rawUrl);
-  if (uri == null) return false;
-  try {
-    if (launcher != null) {
-      return await launcher(uri);
-    }
-    return await launchUrl(uri, mode: LaunchMode.platformDefault);
-  } on Object {
-    return false;
-  }
-}
-
 /// Search Companion tab combining custom role intake, 21 curated boards and 5
 /// boolean queries, 10 progressive U.S. hubs, and the 4-wave hiring calendar.
 class SearchTab extends StatefulWidget {
@@ -68,6 +43,7 @@ class SearchTab extends StatefulWidget {
     required this.controller,
     this.onOpenRole,
     this.onShareBundle,
+    this.onOpenPlan,
     this.browserActions,
     this.copyToClipboard,
     this.launchExternalUrl,
@@ -84,6 +60,9 @@ class SearchTab extends StatefulWidget {
   /// When omitted, [SearchTab] encodes the `#b=` bundle directly and copies or
   /// displays a manual copy dialog.
   final VoidCallback? onShareBundle;
+
+  /// Optional callback invoked when the user taps "Open Action Plan".
+  final VoidCallback? onOpenPlan;
 
   /// Optional browser actions used to build absolute `#b=` share URLs.
   final BrowserActions? browserActions;
@@ -145,6 +124,7 @@ class _SearchTabState extends State<SearchTab> {
                   _HiringCalendarSection(
                     waves: controller.catalog.hiringWaves,
                     milestones: controller.catalog.hiringMilestones,
+                    onOpenPlan: widget.onOpenPlan,
                   ),
                 ],
               ),
@@ -1066,10 +1046,15 @@ class _GeographicHubTile extends StatelessWidget {
 }
 
 class _HiringCalendarSection extends StatelessWidget {
-  const _HiringCalendarSection({required this.waves, required this.milestones});
+  const _HiringCalendarSection({
+    required this.waves,
+    required this.milestones,
+    this.onOpenPlan,
+  });
 
   final List<HiringWave> waves;
   final List<HiringWaveMilestone> milestones;
+  final VoidCallback? onOpenPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -1085,6 +1070,14 @@ class _HiringCalendarSection extends StatelessWidget {
               title: 'Four-Wave Hiring Calendar',
               subtitle: 'Sector posting waves and monthly checklist from December 2026 through June 2027.',
             ),
+            if (onOpenPlan != null) ...<Widget>[
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: onOpenPlan,
+                icon: const Icon(Icons.checklist_outlined, size: 18),
+                label: const Text('Open Action Plan'),
+              ),
+            ],
             const SizedBox(height: 14),
             Text('Four Hiring Waves', style: textTheme.titleMedium),
             for (final wave in waves) _HiringWaveTile(wave: wave),

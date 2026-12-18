@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state/app_controller.dart';
 import '../storage/browser_actions.dart';
+import 'plan_tab.dart';
 import 'profile_tab.dart';
 import 'search_tab.dart';
 import 'share_sheets.dart';
 import 'taste_tab.dart';
 import 'theme.dart';
+import 'ui_actions.dart';
 
 /// Root Material 3 application configured via explicit dependency injection.
 class HistoryJobFinderApp extends StatelessWidget {
@@ -20,12 +22,14 @@ class HistoryJobFinderApp extends StatelessWidget {
     required this.browserActions,
     this.themeMode = ThemeMode.system,
     this.copyToClipboard,
+    this.launchExternalUrl,
   });
 
   final AppController controller;
   final BrowserActions browserActions;
   final ThemeMode themeMode;
   final ClipboardWriter? copyToClipboard;
+  final ExternalUrlLauncher? launchExternalUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -39,12 +43,13 @@ class HistoryJobFinderApp extends StatelessWidget {
         controller: controller,
         browserActions: browserActions,
         copyToClipboard: copyToClipboard,
+        launchExternalUrl: launchExternalUrl,
       ),
     );
   }
 }
 
-/// Responsive shell hosting [TasteTab], [ProfileTab], [SearchTab],
+/// Responsive shell hosting [TasteTab], [ProfileTab], [SearchTab], [PlanTab],
 /// [StorageHealthBanner], [SnapshotViewerBanner], and share/import actions.
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -52,11 +57,13 @@ class AppShell extends StatefulWidget {
     required this.controller,
     required this.browserActions,
     this.copyToClipboard,
+    this.launchExternalUrl,
   });
 
   final AppController controller;
   final BrowserActions browserActions;
   final ClipboardWriter? copyToClipboard;
+  final ExternalUrlLauncher? launchExternalUrl;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -137,6 +144,10 @@ class _AppShellState extends State<AppShell> {
     setState(() => _selectedIndex = 0);
   }
 
+  void _openPlanTab() {
+    setState(() => _selectedIndex = 3);
+  }
+
   Widget _buildActiveTab() {
     return switch (_selectedIndex) {
       0 => TasteTab(controller: widget.controller),
@@ -145,11 +156,18 @@ class _AppShellState extends State<AppShell> {
         onOpenShare: _openShareSheet,
         onOpenPasteJson: _openPasteDialog,
       ),
-      _ => SearchTab(
+      2 => SearchTab(
         controller: widget.controller,
         onOpenRole: _openRoleInTasteTab,
+        onOpenPlan: _openPlanTab,
         browserActions: widget.browserActions,
         copyToClipboard: widget.copyToClipboard,
+        launchExternalUrl: widget.launchExternalUrl,
+      ),
+      _ => PlanTab(
+        controller: widget.controller,
+        copyToClipboard: widget.copyToClipboard,
+        launchExternalUrl: widget.launchExternalUrl,
       ),
     };
   }
@@ -204,6 +222,11 @@ class _AppShellState extends State<AppShell> {
               icon: Icon(Icons.travel_explore_outlined),
               selectedIcon: Icon(Icons.travel_explore),
               label: Text('Search'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.checklist_outlined),
+              selectedIcon: Icon(Icons.checklist),
+              label: Text('Plan'),
             ),
           ],
         ),
@@ -267,6 +290,11 @@ class _AppShellState extends State<AppShell> {
                       icon: Icon(Icons.travel_explore_outlined),
                       selectedIcon: Icon(Icons.travel_explore),
                       label: 'Search',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.checklist_outlined),
+                      selectedIcon: Icon(Icons.checklist),
+                      label: 'Plan',
                     ),
                   ],
                 ),
