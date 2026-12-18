@@ -30,6 +30,9 @@ Widget _wrapWithApp(Widget child) {
 }
 
 void _expectCatalogItemsVisible(AppController controller) {
+  for (final employer in controller.catalog.targetEmployers) {
+    expect(find.text(employer.name), findsOneWidget);
+  }
   for (final resource in controller.catalog.searchResources) {
     expect(find.text(resource.title), findsOneWidget);
   }
@@ -71,6 +74,7 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(find.text('Custom Posting Intake'), findsOneWidget);
+          expect(find.text('Target Employers to Watch'), findsOneWidget);
           expect(find.text('Boards & Boolean Query Launcher'), findsOneWidget);
           expect(find.text('Museums & Maritime'), findsOneWidget);
           expect(find.text('Archives & Preservation'), findsOneWidget);

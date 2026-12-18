@@ -13,6 +13,7 @@ void main() {
     'si.edu',
     'solaa.si.edu',
     'internships.si.edu',
+    'airandspace.si.edu',
   };
   const textExtensions = <String>{
     '.dart',

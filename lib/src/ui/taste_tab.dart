@@ -12,6 +12,7 @@ enum _TasteSubView { deck, tracks }
 
 enum _TrackFilter {
   all('All'),
+  openNow('Open Now'),
   directSubject('WWII / Medical / Maritime'),
   permanentFullTime('Permanent Year-Round'),
   baGrowthPath('No MA/MLIS Gate'),
@@ -416,6 +417,18 @@ class _RoleBadgeRow extends StatelessWidget {
       spacing: 8,
       runSpacing: 6,
       children: <Widget>[
+        if (role.isOpenListing)
+          _InfoPill(
+            label: 'Open Now · Apply',
+            background: sentiment.likedBackground,
+            foreground: sentiment.likedForeground,
+          )
+        else if (!role.isCustom)
+          _InfoPill(
+            label: 'Sample Role · Watch',
+            background: scheme.surfaceContainerHighest,
+            foreground: scheme.onSurfaceVariant,
+          ),
         if (showTrack)
           _InfoPill(
             label: role.track.displayName,
@@ -504,8 +517,11 @@ class _RoleFactsCard extends StatelessWidget {
               if (role.hiringWindow.isNotEmpty)
                 _RoleFactItem(
                   icon: Icons.event_available_outlined,
-                  label: 'Hiring Window',
+                  label: role.isOpenListing
+                      ? 'Apply Deadline'
+                      : 'Hiring Window',
                   value: role.hiringWindow,
+                  emphasize: role.isOpenListing,
                 ),
             ],
           ),
@@ -1084,6 +1100,7 @@ class _TrackExplorerViewState extends State<TrackExplorerView> {
   bool _matchesFilter(RoleEntry role) {
     return switch (_filter) {
       _TrackFilter.all => true,
+      _TrackFilter.openNow => role.isOpenListing,
       _TrackFilter.directSubject => role.isDirectSubjectMatch,
       _TrackFilter.permanentFullTime => role.isPermanentFullTime,
       _TrackFilter.baGrowthPath => role.hasBaGrowthPath,

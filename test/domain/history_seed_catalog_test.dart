@@ -9,13 +9,14 @@ void main() {
   const catalog = HistorySeedCatalog.instance;
 
   group('HistorySeedCatalog structural integrity', () {
-    test('seeds 26 roles (>= 2 per 8 tracks) with unique slugs, valid URLs, and filter counts', () {
-      expect(catalog.roles.length, 26);
+    test('seeds 24 roles (16 archetypes + 8 verified open listings, >= 2 per 8 tracks) with unique slugs, valid URLs, and filter counts', () {
+      expect(catalog.roles.length, 24);
       final ids = catalog.roles.map((r) => r.id).toSet();
-      expect(ids.length, 26);
+      expect(ids.length, 24);
 
-      expect(catalog.roles.where((r) => r.isDirectSubjectMatch).length, 19);
-      expect(catalog.roles.where((r) => r.isPermanentFullTime).length, 20);
+      expect(catalog.roles.where((r) => r.isOpenListing).length, 8);
+      expect(catalog.roles.where((r) => r.isDirectSubjectMatch).length, 13);
+      expect(catalog.roles.where((r) => r.isPermanentFullTime).length, 13);
       expect(catalog.roles.where((r) => r.hasBaGrowthPath).length, 21);
 
       final slugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
@@ -84,6 +85,19 @@ void main() {
         expect(uri!.scheme == 'https' || uri.scheme == 'http', isTrue);
         expect(resource.url.contains('('), isFalse, reason: resource.url);
         expect(resource.url.contains(')'), isFalse, reason: resource.url);
+      }
+
+      expect(catalog.targetEmployers.length, 10);
+      for (final employer in catalog.targetEmployers) {
+        expect(employer.name, isNotEmpty);
+        expect(employer.location, isNotEmpty);
+        expect(employer.focus, isNotEmpty);
+        expect(employer.statusNote, isNotEmpty);
+        final uri = Uri.tryParse(employer.careersUrl);
+        expect(uri, isNotNull, reason: employer.careersUrl);
+        expect(uri!.scheme == 'https' || uri.scheme == 'http', isTrue);
+        expect(employer.careersUrl.contains('('), isFalse);
+        expect(employer.careersUrl.contains(')'), isFalse);
       }
 
       expect(catalog.geographicHubs.length, 10);

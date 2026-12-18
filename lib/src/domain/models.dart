@@ -331,6 +331,7 @@ class RoleEntry {
     this.typicalSchedule = '',
     this.hiringWindow = '',
     this.keySkills = const <String>[],
+    this.isOpenListing = false,
     this.isCustom = false,
   });
 
@@ -382,6 +383,10 @@ class RoleEntry {
   /// Key historical, communication, or workflow skills highlighted in postings.
   final List<String> keySkills;
 
+  /// Whether this entry links to a verified, currently open listing to apply to
+  /// now rather than a general target-employer role archetype.
+  final bool isOpenListing;
+
   /// Whether this role was created by the user or imported via a `#b=` bundle.
   final bool isCustom;
 
@@ -409,6 +414,7 @@ class RoleEntry {
     if (typicalSchedule.isNotEmpty) 'sc': typicalSchedule,
     if (hiringWindow.isNotEmpty) 'hw': hiringWindow,
     if (keySkills.isNotEmpty) 'ks': keySkills,
+    if (isOpenListing) 'ol': true,
     if (isCustom) 'cu': true,
   };
 
@@ -438,6 +444,7 @@ class RoleEntry {
       typicalSchedule: _readString(json['sc']),
       hiringWindow: _readString(json['hw']),
       keySkills: List<String>.unmodifiable(skills),
+      isOpenListing: json['ol'] == true,
       isCustom: json['cu'] != false,
     );
   }
@@ -801,6 +808,28 @@ class HiringWaveMilestone {
   final String timeframe;
   final String goal;
   final String actions;
+}
+
+/// Target employer career board to monitor for future openings (not a live
+/// currently open BA job listing).
+class TargetEmployer {
+  const TargetEmployer({
+    required this.name,
+    required this.location,
+    required this.track,
+    required this.focus,
+    required this.statusNote,
+    required this.careersUrl,
+    required this.careersLabel,
+  });
+
+  final String name;
+  final String location;
+  final CareerTrackId track;
+  final String focus;
+  final String statusNote;
+  final String careersUrl;
+  final String careersLabel;
 }
 
 Map<String, ChipSentiment> _parseChips(Object? rawChips) {

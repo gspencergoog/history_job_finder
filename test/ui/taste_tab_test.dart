@@ -49,8 +49,9 @@ void main() {
     await tester.pumpWidget(_wrap(controller));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 26 rated'), findsOneWidget);
-    expect(find.text('Role 1 of 26'), findsOneWidget);
+    expect(find.text('0 of 24 rated'), findsOneWidget);
+    expect(find.text('Role 1 of 24'), findsOneWidget);
+    expect(find.text('Sample Role · Watch'), findsOneWidget);
     expect(
       find.text('Tap any bullet: + sounds good, - no thanks'),
       findsOneWidget,
@@ -182,7 +183,7 @@ void main() {
         controller.reactionFor(firstRole.id).verdict,
         ReactionVerdict.maybe,
       );
-      expect(find.text('Role 1 of 26'), findsOneWidget);
+      expect(find.text('Role 1 of 24'), findsOneWidget);
       expect(find.text('Why Maybe? (optional)'), findsOneWidget);
 
       for (final reason in RejectionReason.values) {
@@ -271,14 +272,14 @@ void main() {
       await tester.tap(nextButton);
       await tester.pumpAndSettle();
       expect(controller.currentDeckIndex, 1);
-      expect(find.text('Role 2 of 26'), findsOneWidget);
+      expect(find.text('Role 2 of 24'), findsOneWidget);
 
       final previousButton = find.text('Previous');
       await tester.ensureVisible(previousButton);
       await tester.tap(previousButton);
       await tester.pumpAndSettle();
       expect(controller.currentDeckIndex, 0);
-      expect(find.text('Role 1 of 26'), findsOneWidget);
+      expect(find.text('Role 1 of 24'), findsOneWidget);
     },
   );
 
@@ -347,7 +348,7 @@ void main() {
       await tester.tap(find.text(secondRole.title));
       await tester.pumpAndSettle();
       expect(controller.currentDeckIndex, 1);
-      expect(find.text('Role 2 of 26'), findsOneWidget);
+      expect(find.text('Role 2 of 24'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -425,6 +426,39 @@ void main() {
 
       final lockedNoteField = find.byType(TextField);
       expect(tester.widget<TextField>(lockedNoteField).readOnly, isTrue);
+    },
+  );
+
+  testWidgets(
+    'Open Now filter shows verified open 2027 listings and opens Apply Deadline card',
+    (tester) async {
+      _setViewport(tester, const Size(1280, 800));
+      final controller = await _createController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(_wrap(controller));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tracks'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Open Now'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open Now · Apply'), findsNWidgets(8));
+      expect(find.text('Sample Role · Watch'), findsNothing);
+      final locListing = find.text(
+        '2027 Junior Fellows Program (Onsite DC & Remote)',
+      );
+      expect(locListing, findsOneWidget);
+
+      await tester.ensureVisible(locListing);
+      await tester.tap(locListing);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open Now · Apply'), findsOneWidget);
+      expect(find.text('Apply Deadline'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

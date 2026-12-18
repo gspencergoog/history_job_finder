@@ -125,6 +125,11 @@ class _SearchTabState extends State<SearchTab> {
                     onOpenExternalUrl: _openExternalUrl,
                   ),
                   const SizedBox(height: 24),
+                  _TargetEmployersSection(
+                    employers: controller.catalog.targetEmployers,
+                    onOpenExternalUrl: _openExternalUrl,
+                  ),
+                  const SizedBox(height: 24),
                   _SearchResourcesSection(
                     resources: controller.catalog.searchResources,
                     onOpenExternalUrl: _openExternalUrl,
@@ -813,6 +818,79 @@ class _DutyBulletsEditor extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _TargetEmployersSection extends StatelessWidget {
+  const _TargetEmployersSection({
+    required this.employers,
+    required this.onOpenExternalUrl,
+  });
+
+  final List<TargetEmployer> employers;
+  final Future<void> Function(String url) onOpenExternalUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const _SectionHeader(
+              icon: Icons.bookmark_added_outlined,
+              title: 'Target Employers to Watch',
+              subtitle: 'Watchlist career boards only (not currently open BA job listings). Check these periodically for spring and rolling openings.',
+            ),
+            const SizedBox(height: 12),
+            for (final employer in employers)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                leading: const Icon(Icons.business_outlined, size: 20),
+                title: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(employer.name),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'Watchlist · Not Open Now',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                subtitle: Text(
+                  '${employer.location} · ${employer.focus} ${employer.statusNote}',
+                ),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => onOpenExternalUrl(employer.careersUrl),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
