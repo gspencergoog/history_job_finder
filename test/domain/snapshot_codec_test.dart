@@ -82,7 +82,7 @@ void main() {
       expect((res as DecodeErr<UserState>).kind, CodecErrorKind.invalidJson);
     });
 
-    test('round-trips 16 rated roles under 2,000 chars and omits both rm and wn by default', () {
+    test('round-trips 26 rated roles under 2,000 chars and omits both rm and wn by default', () {
       const catalog = HistorySeedCatalog.instance;
       final reactions = <String, RoleReaction>{
         for (final role in catalog.roles)
@@ -112,7 +112,7 @@ void main() {
       final decoded = codec.decodeSnapshot(fragment);
       expect(decoded, isA<DecodeOk<UserState>>());
       final roundTripped = (decoded as DecodeOk<UserState>).value;
-      expect(roundTripped.reactions.length, 16);
+      expect(roundTripped.reactions.length, 26);
       expect(roundTripped.resumeEdits, isEmpty);
       expect(roundTripped.writingSampleNote, isEmpty);
     });

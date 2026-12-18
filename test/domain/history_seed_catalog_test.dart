@@ -9,14 +9,14 @@ void main() {
   const catalog = HistorySeedCatalog.instance;
 
   group('HistorySeedCatalog structural integrity', () {
-    test('seeds 16 roles (2 per 8 tracks) with unique slugs, valid URLs, and filter counts', () {
-      expect(catalog.roles.length, 16);
+    test('seeds 26 roles (>= 2 per 8 tracks) with unique slugs, valid URLs, and filter counts', () {
+      expect(catalog.roles.length, 26);
       final ids = catalog.roles.map((r) => r.id).toSet();
-      expect(ids.length, 16);
+      expect(ids.length, 26);
 
-      expect(catalog.roles.where((r) => r.isDirectSubjectMatch).length, 9);
-      expect(catalog.roles.where((r) => r.isPermanentFullTime).length, 12);
-      expect(catalog.roles.where((r) => r.hasBaGrowthPath).length, 13);
+      expect(catalog.roles.where((r) => r.isDirectSubjectMatch).length, 19);
+      expect(catalog.roles.where((r) => r.isPermanentFullTime).length, 20);
+      expect(catalog.roles.where((r) => r.hasBaGrowthPath).length, 21);
 
       final slugPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
       for (final role in catalog.roles) {
@@ -52,7 +52,11 @@ void main() {
 
       for (final track in CareerTrackId.values) {
         final count = catalog.roles.where((r) => r.track == track).length;
-        expect(count, 2, reason: 'Track $track should seed 2 roles');
+        expect(
+          count,
+          greaterThanOrEqualTo(2),
+          reason: 'Track $track should seed at least 2 roles',
+        );
         expect(HistorySeedCatalog.trackDefaults.containsKey(track), isTrue);
       }
     });

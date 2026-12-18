@@ -15,7 +15,7 @@ void main() {
       );
 
       expect(profile.ratedCount, 0);
-      expect(profile.totalCount, 16);
+      expect(profile.totalCount, 26);
       expect(profile.hasClearPattern, isFalse);
       for (final axis in PreferenceAxis.values) {
         expect(profile.axisScores[axis], closeTo(0.5, 1e-6));

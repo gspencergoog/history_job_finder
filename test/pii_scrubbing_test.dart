@@ -9,7 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// from a gitignored `.pii-denylist.local` file or the `PII_DENYLIST`
 /// environment variable when present.
 void main() {
-  const allowlistedEduHosts = <String>{'si.edu', 'solaa.si.edu'};
+  const allowlistedEduHosts = <String>{
+    'si.edu',
+    'solaa.si.edu',
+    'internships.si.edu',
+  };
   const textExtensions = <String>{
     '.dart',
     '.html',

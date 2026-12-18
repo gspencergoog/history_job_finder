@@ -49,8 +49,8 @@ void main() {
     await tester.pumpWidget(_wrap(controller));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 16 rated'), findsOneWidget);
-    expect(find.text('Role 1 of 16'), findsOneWidget);
+    expect(find.text('0 of 26 rated'), findsOneWidget);
+    expect(find.text('Role 1 of 26'), findsOneWidget);
     expect(
       find.text('Tap any bullet: + sounds good, - no thanks'),
       findsOneWidget,
@@ -182,7 +182,7 @@ void main() {
         controller.reactionFor(firstRole.id).verdict,
         ReactionVerdict.maybe,
       );
-      expect(find.text('Role 1 of 16'), findsOneWidget);
+      expect(find.text('Role 1 of 26'), findsOneWidget);
       expect(find.text('Why Maybe? (optional)'), findsOneWidget);
 
       for (final reason in RejectionReason.values) {
@@ -271,14 +271,14 @@ void main() {
       await tester.tap(nextButton);
       await tester.pumpAndSettle();
       expect(controller.currentDeckIndex, 1);
-      expect(find.text('Role 2 of 16'), findsOneWidget);
+      expect(find.text('Role 2 of 26'), findsOneWidget);
 
       final previousButton = find.text('Previous');
       await tester.ensureVisible(previousButton);
       await tester.tap(previousButton);
       await tester.pumpAndSettle();
       expect(controller.currentDeckIndex, 0);
-      expect(find.text('Role 1 of 16'), findsOneWidget);
+      expect(find.text('Role 1 of 26'), findsOneWidget);
     },
   );
 
@@ -347,7 +347,7 @@ void main() {
       await tester.tap(find.text(secondRole.title));
       await tester.pumpAndSettle();
       expect(controller.currentDeckIndex, 1);
-      expect(find.text('Role 2 of 16'), findsOneWidget);
+      expect(find.text('Role 2 of 26'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
